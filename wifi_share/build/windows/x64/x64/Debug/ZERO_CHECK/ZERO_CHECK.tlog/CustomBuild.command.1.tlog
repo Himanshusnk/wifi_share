@@ -1,0 +1,10 @@
+^C:\PROJECT\WIFI_SHARE\WIFI_SHARE\BUILD\WINDOWS\X64\CMAKEFILES\577DAEF1314D010628F9CDCED66531A2\GENERATE.STAMP.RULE
+setlocal
+"C:\Program Files (x86)\Microsoft Visual Studio\2022\BuildTools\Common7\IDE\CommonExtensions\Microsoft\CMake\CMake\bin\cmake.exe" -SC:/project/wifi_share/wifi_share/windows -BC:/project/wifi_share/wifi_share/build/windows/x64 --check-stamp-list CMakeFiles/generate.stamp.list --vs-solution-file C:/project/wifi_share/wifi_share/build/windows/x64/wifi_share.sln
+if %errorlevel% neq 0 goto :cmEnd
+:cmEnd
+endlocal & call :cmErrorLevel %errorlevel% & goto :cmDone
+:cmErrorLevel
+exit /b %1
+:cmDone
+if %errorlevel% neq 0 goto :VCEnd

@@ -1,0 +1,10 @@
+^C:\PROJECT\WIFI_SHARE\WIFI_SHARE\BUILD\WINDOWS\X64\CMAKEFILES\577DAEF1314D010628F9CDCED66531A2\INSTALL_FORCE.RULE
+setlocal
+cd .
+if %errorlevel% neq 0 goto :cmEnd
+:cmEnd
+endlocal & call :cmErrorLevel %errorlevel% & goto :cmDone
+:cmErrorLevel
+exit /b %1
+:cmDone
+if %errorlevel% neq 0 goto :VCEnd

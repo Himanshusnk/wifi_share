@@ -1,0 +1,28 @@
+^C:\PROJECT\WIFI_SHARE\WIFI_SHARE\BUILD\WINDOWS\X64\CMAKEFILES\D8F4F328D5A4CB861D48EE932CA8B07A\FLUTTER_WINDOWS.DLL.RULE
+setlocal
+"C:\Program Files (x86)\Microsoft Visual Studio\2022\BuildTools\Common7\IDE\CommonExtensions\Microsoft\CMake\CMake\bin\cmake.exe" -E env FLUTTER_ROOT=C:\flutter_windows_3.44.2-stable\flutter PROJECT_DIR=C:\project\wifi_share\wifi_share FLUTTER_ROOT=C:\flutter_windows_3.44.2-stable\flutter FLUTTER_EPHEMERAL_DIR=C:\project\wifi_share\wifi_share\windows\flutter\ephemeral PROJECT_DIR=C:\project\wifi_share\wifi_share FLUTTER_TARGET=C:\project\wifi_share\wifi_share\lib\main.dart DART_DEFINES=RkxVVFRFUl9WRVJTSU9OPTMuNDQuMg==,RkxVVFRFUl9DSEFOTkVMPXN0YWJsZQ==,RkxVVFRFUl9HSVRfVVJMPWh0dHBzOi8vZ2l0aHViLmNvbS9mbHV0dGVyL2ZsdXR0ZXIuZ2l0,RkxVVFRFUl9GUkFNRVdPUktfUkVWSVNJT049YzlhNmM0ODQyMw==,RkxVVFRFUl9FTkdJTkVfUkVWSVNJT049NzdlMmU5NDc3Mg==,RkxVVFRFUl9EQVJUX1ZFUlNJT049My4xMi4y DART_OBFUSCATION=false TRACK_WIDGET_CREATION=true TREE_SHAKE_ICONS=false PACKAGE_CONFIG=C:\project\wifi_share\wifi_share\.dart_tool\package_config.json C:/flutter_windows_3.44.2-stable/flutter/packages/flutter_tools/bin/tool_backend.bat windows-x64 Debug
+if %errorlevel% neq 0 goto :cmEnd
+:cmEnd
+endlocal & call :cmErrorLevel %errorlevel% & goto :cmDone
+:cmErrorLevel
+exit /b %1
+:cmDone
+if %errorlevel% neq 0 goto :VCEnd
+^C:\PROJECT\WIFI_SHARE\WIFI_SHARE\BUILD\WINDOWS\X64\CMAKEFILES\FE3D2E9CE839FAAF4B9464B6ACE09057\FLUTTER_ASSEMBLE.RULE
+setlocal
+:cmEnd
+endlocal & call :cmErrorLevel %errorlevel% & goto :cmDone
+:cmErrorLevel
+exit /b %1
+:cmDone
+if %errorlevel% neq 0 goto :VCEnd
+^C:\PROJECT\WIFI_SHARE\WIFI_SHARE\WINDOWS\FLUTTER\CMAKELISTS.TXT
+setlocal
+"C:\Program Files (x86)\Microsoft Visual Studio\2022\BuildTools\Common7\IDE\CommonExtensions\Microsoft\CMake\CMake\bin\cmake.exe" -SC:/project/wifi_share/wifi_share/windows -BC:/project/wifi_share/wifi_share/build/windows/x64 --check-stamp-file C:/project/wifi_share/wifi_share/build/windows/x64/flutter/CMakeFiles/generate.stamp
+if %errorlevel% neq 0 goto :cmEnd
+:cmEnd
+endlocal & call :cmErrorLevel %errorlevel% & goto :cmDone
+:cmErrorLevel
+exit /b %1
+:cmDone
+if %errorlevel% neq 0 goto :VCEnd
