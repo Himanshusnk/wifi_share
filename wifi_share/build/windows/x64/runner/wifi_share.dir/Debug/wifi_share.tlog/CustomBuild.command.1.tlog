@@ -1,6 +1,6 @@
-^C:\PROJECT\WIFI_SHARE\WIFI_SHARE\WINDOWS\RUNNER\CMAKELISTS.TXT
+^C:\PROJECT1\WIFI_SHARE\WIFI_SHARE\WINDOWS\RUNNER\CMAKELISTS.TXT
 setlocal
-"C:\Program Files (x86)\Microsoft Visual Studio\2022\BuildTools\Common7\IDE\CommonExtensions\Microsoft\CMake\CMake\bin\cmake.exe" -SC:/project/wifi_share/wifi_share/windows -BC:/project/wifi_share/wifi_share/build/windows/x64 --check-stamp-file C:/project/wifi_share/wifi_share/build/windows/x64/runner/CMakeFiles/generate.stamp
+"C:\Program Files (x86)\Microsoft Visual Studio\2022\BuildTools\Common7\IDE\CommonExtensions\Microsoft\CMake\CMake\bin\cmake.exe" -SC:/project1/wifi_share/wifi_share/windows -BC:/project1/wifi_share/wifi_share/build/windows/x64 --check-stamp-file C:/project1/wifi_share/wifi_share/build/windows/x64/runner/CMakeFiles/generate.stamp
 if %errorlevel% neq 0 goto :cmEnd
 :cmEnd
 endlocal & call :cmErrorLevel %errorlevel% & goto :cmDone

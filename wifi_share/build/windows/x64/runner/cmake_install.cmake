@@ -1,4 +1,4 @@
-# Install script for directory: C:/project/wifi_share/wifi_share/windows/runner
+# Install script for directory: C:/project1/wifi_share/wifi_share/windows/runner
 
 # Set the install prefix
 if(NOT DEFINED CMAKE_INSTALL_PREFIX)

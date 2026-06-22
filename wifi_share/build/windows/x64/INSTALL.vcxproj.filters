@@ -1,13 +1,13 @@
 ﻿<?xml version="1.0" encoding="utf-8"?>
 <Project ToolsVersion="17.0" xmlns="http://schemas.microsoft.com/developer/msbuild/2003">
   <ItemGroup>
-    <CustomBuild Include="C:\project\wifi_share\wifi_share\build\windows\x64\CMakeFiles\577daef1314d010628f9cdced66531a2\INSTALL_force.rule">
+    <CustomBuild Include="C:\project1\wifi_share\wifi_share\build\windows\x64\CMakeFiles\2a2d8eecf6233a382acd073a8518c8b2\INSTALL_force.rule">
       <Filter>CMake Rules</Filter>
     </CustomBuild>
   </ItemGroup>
   <ItemGroup>
     <Filter Include="CMake Rules">
-      <UniqueIdentifier>{08AC3A27-25BF-332B-AEC3-4F9D17711F11}</UniqueIdentifier>
+      <UniqueIdentifier>{8200B24B-231B-3EA8-8A71-2B5C8A249158}</UniqueIdentifier>
     </Filter>
   </ItemGroup>
 </Project>

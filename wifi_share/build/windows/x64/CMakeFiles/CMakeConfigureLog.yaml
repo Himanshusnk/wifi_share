@@ -24,9 +24,9 @@ events:
       The output was:
       0
       MSBuild version 17.12.12+1cce77968 for .NET Framework
-      Build started 21-06-2026 19:02:44.
+      Build started 22-06-2026 12:51:42.
       
-      Project "C:\\project\\wifi_share\\wifi_share\\build\\windows\\x64\\CMakeFiles\\3.29.5-msvc4\\CompilerIdCXX\\CompilerIdCXX.vcxproj" on node 1 (default targets).
+      Project "C:\\project1\\wifi_share\\wifi_share\\build\\windows\\x64\\CMakeFiles\\3.29.5-msvc4\\CompilerIdCXX\\CompilerIdCXX.vcxproj" on node 1 (default targets).
       PrepareForBuild:
         Creating directory "Debug\\".
         Structured output is enabled. The formatting of compiler diagnostics will reflect the error hierarchy. See https://aka.ms/cpp/structured-output for more details.
@@ -39,7 +39,7 @@ events:
         CMakeCXXCompilerId.cpp
       Link:
         C:\\Program Files (x86)\\Microsoft Visual Studio\\2022\\BuildTools\\VC\\Tools\\MSVC\\14.42.34433\\bin\\HostX64\\x64\\link.exe /ERRORREPORT:QUEUE /OUT:".\\CompilerIdCXX.exe" /INCREMENTAL:NO /NOLOGO kernel32.lib user32.lib gdi32.lib winspool.lib comdlg32.lib advapi32.lib shell32.lib ole32.lib oleaut32.lib uuid.lib odbc32.lib odbccp32.lib /MANIFEST /MANIFESTUAC:"level='asInvoker' uiAccess='false'" /manifest:embed /PDB:".\\CompilerIdCXX.pdb" /SUBSYSTEM:CONSOLE /TLBID:1 /DYNAMICBASE /NXCOMPAT /IMPLIB:".\\CompilerIdCXX.lib" /MACHINE:X64 Debug\\CMakeCXXCompilerId.obj
-        CompilerIdCXX.vcxproj -> C:\\project\\wifi_share\\wifi_share\\build\\windows\\x64\\CMakeFiles\\3.29.5-msvc4\\CompilerIdCXX\\CompilerIdCXX.exe
+        CompilerIdCXX.vcxproj -> C:\\project1\\wifi_share\\wifi_share\\build\\windows\\x64\\CMakeFiles\\3.29.5-msvc4\\CompilerIdCXX\\CompilerIdCXX.exe
       PostBuildEvent:
         for %%i in (cl.exe) do @echo CMAKE_CXX_COMPILER=%%~$PATH:i
         :VCEnd
@@ -47,13 +47,13 @@ events:
       FinalizeBuildStatus:
         Deleting file "Debug\\CompilerIdCXX.tlog\\unsuccessfulbuild".
         Touching "Debug\\CompilerIdCXX.tlog\\CompilerIdCXX.lastbuildstate".
-      Done Building Project "C:\\project\\wifi_share\\wifi_share\\build\\windows\\x64\\CMakeFiles\\3.29.5-msvc4\\CompilerIdCXX\\CompilerIdCXX.vcxproj" (default targets).
+      Done Building Project "C:\\project1\\wifi_share\\wifi_share\\build\\windows\\x64\\CMakeFiles\\3.29.5-msvc4\\CompilerIdCXX\\CompilerIdCXX.vcxproj" (default targets).
       
       Build succeeded.
           0 Warning(s)
           0 Error(s)
       
-      Time Elapsed 00:00:00.82
+      Time Elapsed 00:00:01.08
       
       
       Compilation of the CXX compiler identification source "CMakeCXXCompilerId.cpp" produced "CompilerIdCXX.exe"
@@ -61,7 +61,7 @@ events:
       Compilation of the CXX compiler identification source "CMakeCXXCompilerId.cpp" produced "CompilerIdCXX.vcxproj"
       
       The CXX compiler identification is MSVC, found in:
-        C:/project/wifi_share/wifi_share/build/windows/x64/CMakeFiles/3.29.5-msvc4/CompilerIdCXX/CompilerIdCXX.exe
+        C:/project1/wifi_share/wifi_share/build/windows/x64/CMakeFiles/3.29.5-msvc4/CompilerIdCXX/CompilerIdCXX.exe
       
   -
     kind: "try_compile-v1"
@@ -72,8 +72,8 @@ events:
     checks:
       - "Detecting CXX compiler ABI info"
     directories:
-      source: "C:/project/wifi_share/wifi_share/build/windows/x64/CMakeFiles/CMakeScratch/TryCompile-kl7n9t"
-      binary: "C:/project/wifi_share/wifi_share/build/windows/x64/CMakeFiles/CMakeScratch/TryCompile-kl7n9t"
+      source: "C:/project1/wifi_share/wifi_share/build/windows/x64/CMakeFiles/CMakeScratch/TryCompile-zdc0kl"
+      binary: "C:/project1/wifi_share/wifi_share/build/windows/x64/CMakeFiles/CMakeScratch/TryCompile-zdc0kl"
     cmakeVariables:
       CMAKE_CXX_FLAGS: "/DWIN32 /D_WINDOWS /W3 /GR /EHsc"
       CMAKE_CXX_FLAGS_DEBUG: "/MDd /Zi /Ob0 /Od /RTC1"
@@ -83,40 +83,40 @@ events:
       variable: "CMAKE_CXX_ABI_COMPILED"
       cached: true
       stdout: |
-        Change Dir: 'C:/project/wifi_share/wifi_share/build/windows/x64/CMakeFiles/CMakeScratch/TryCompile-kl7n9t'
+        Change Dir: 'C:/project1/wifi_share/wifi_share/build/windows/x64/CMakeFiles/CMakeScratch/TryCompile-zdc0kl'
         
-        Run Build Command(s): "C:/Program Files (x86)/Microsoft Visual Studio/2022/BuildTools/MSBuild/Current/Bin/amd64/MSBuild.exe" cmTC_0234a.vcxproj /p:Configuration=Debug /p:Platform=x64 /p:VisualStudioVersion=17.0 /v:n
+        Run Build Command(s): "C:/Program Files (x86)/Microsoft Visual Studio/2022/BuildTools/MSBuild/Current/Bin/amd64/MSBuild.exe" cmTC_7af13.vcxproj /p:Configuration=Debug /p:Platform=x64 /p:VisualStudioVersion=17.0 /v:n
         MSBuild version 17.12.12+1cce77968 for .NET Framework
-        Build started 21-06-2026 19:02:46.
+        Build started 22-06-2026 12:51:44.
         
-        Project "C:\\project\\wifi_share\\wifi_share\\build\\windows\\x64\\CMakeFiles\\CMakeScratch\\TryCompile-kl7n9t\\cmTC_0234a.vcxproj" on node 1 (default targets).
+        Project "C:\\project1\\wifi_share\\wifi_share\\build\\windows\\x64\\CMakeFiles\\CMakeScratch\\TryCompile-zdc0kl\\cmTC_7af13.vcxproj" on node 1 (default targets).
         PrepareForBuild:
-          Creating directory "cmTC_0234a.dir\\Debug\\".
+          Creating directory "cmTC_7af13.dir\\Debug\\".
           Structured output is enabled. The formatting of compiler diagnostics will reflect the error hierarchy. See https://aka.ms/cpp/structured-output for more details.
-          Creating directory "C:\\project\\wifi_share\\wifi_share\\build\\windows\\x64\\CMakeFiles\\CMakeScratch\\TryCompile-kl7n9t\\Debug\\".
-          Creating directory "cmTC_0234a.dir\\Debug\\cmTC_0234a.tlog\\".
+          Creating directory "C:\\project1\\wifi_share\\wifi_share\\build\\windows\\x64\\CMakeFiles\\CMakeScratch\\TryCompile-zdc0kl\\Debug\\".
+          Creating directory "cmTC_7af13.dir\\Debug\\cmTC_7af13.tlog\\".
         InitializeBuildStatus:
-          Creating "cmTC_0234a.dir\\Debug\\cmTC_0234a.tlog\\unsuccessfulbuild" because "AlwaysCreate" was specified.
-          Touching "cmTC_0234a.dir\\Debug\\cmTC_0234a.tlog\\unsuccessfulbuild".
+          Creating "cmTC_7af13.dir\\Debug\\cmTC_7af13.tlog\\unsuccessfulbuild" because "AlwaysCreate" was specified.
+          Touching "cmTC_7af13.dir\\Debug\\cmTC_7af13.tlog\\unsuccessfulbuild".
         ClCompile:
-          C:\\Program Files (x86)\\Microsoft Visual Studio\\2022\\BuildTools\\VC\\Tools\\MSVC\\14.42.34433\\bin\\HostX64\\x64\\CL.exe /c /Zi /W3 /WX- /diagnostics:column /Od /Ob0 /D _MBCS /D WIN32 /D _WINDOWS /D "CMAKE_INTDIR=\\"Debug\\"" /Gm- /EHsc /RTC1 /MDd /GS /fp:precise /Zc:wchar_t /Zc:forScope /Zc:inline /GR /Fo"cmTC_0234a.dir\\Debug\\\\" /Fd"cmTC_0234a.dir\\Debug\\vc143.pdb" /external:W3 /Gd /TP /errorReport:queue "C:\\Program Files (x86)\\Microsoft Visual Studio\\2022\\BuildTools\\Common7\\IDE\\CommonExtensions\\Microsoft\\CMake\\CMake\\share\\cmake-3.29\\Modules\\CMakeCXXCompilerABI.cpp"
+          C:\\Program Files (x86)\\Microsoft Visual Studio\\2022\\BuildTools\\VC\\Tools\\MSVC\\14.42.34433\\bin\\HostX64\\x64\\CL.exe /c /Zi /W3 /WX- /diagnostics:column /Od /Ob0 /D _MBCS /D WIN32 /D _WINDOWS /D "CMAKE_INTDIR=\\"Debug\\"" /Gm- /EHsc /RTC1 /MDd /GS /fp:precise /Zc:wchar_t /Zc:forScope /Zc:inline /GR /Fo"cmTC_7af13.dir\\Debug\\\\" /Fd"cmTC_7af13.dir\\Debug\\vc143.pdb" /external:W3 /Gd /TP /errorReport:queue "C:\\Program Files (x86)\\Microsoft Visual Studio\\2022\\BuildTools\\Common7\\IDE\\CommonExtensions\\Microsoft\\CMake\\CMake\\share\\cmake-3.29\\Modules\\CMakeCXXCompilerABI.cpp"
           Microsoft (R) C/C++ Optimizing Compiler Version 19.42.34435 for x64
           Copyright (C) Microsoft Corporation.  All rights reserved.
-          cl /c /Zi /W3 /WX- /diagnostics:column /Od /Ob0 /D _MBCS /D WIN32 /D _WINDOWS /D "CMAKE_INTDIR=\\"Debug\\"" /Gm- /EHsc /RTC1 /MDd /GS /fp:precise /Zc:wchar_t /Zc:forScope /Zc:inline /GR /Fo"cmTC_0234a.dir\\Debug\\\\" /Fd"cmTC_0234a.dir\\Debug\\vc143.pdb" /external:W3 /Gd /TP /errorReport:queue "C:\\Program Files (x86)\\Microsoft Visual Studio\\2022\\BuildTools\\Common7\\IDE\\CommonExtensions\\Microsoft\\CMake\\CMake\\share\\cmake-3.29\\Modules\\CMakeCXXCompilerABI.cpp"
+          cl /c /Zi /W3 /WX- /diagnostics:column /Od /Ob0 /D _MBCS /D WIN32 /D _WINDOWS /D "CMAKE_INTDIR=\\"Debug\\"" /Gm- /EHsc /RTC1 /MDd /GS /fp:precise /Zc:wchar_t /Zc:forScope /Zc:inline /GR /Fo"cmTC_7af13.dir\\Debug\\\\" /Fd"cmTC_7af13.dir\\Debug\\vc143.pdb" /external:W3 /Gd /TP /errorReport:queue "C:\\Program Files (x86)\\Microsoft Visual Studio\\2022\\BuildTools\\Common7\\IDE\\CommonExtensions\\Microsoft\\CMake\\CMake\\share\\cmake-3.29\\Modules\\CMakeCXXCompilerABI.cpp"
           CMakeCXXCompilerABI.cpp
         Link:
-          C:\\Program Files (x86)\\Microsoft Visual Studio\\2022\\BuildTools\\VC\\Tools\\MSVC\\14.42.34433\\bin\\HostX64\\x64\\link.exe /ERRORREPORT:QUEUE /OUT:"C:\\project\\wifi_share\\wifi_share\\build\\windows\\x64\\CMakeFiles\\CMakeScratch\\TryCompile-kl7n9t\\Debug\\cmTC_0234a.exe" /INCREMENTAL /ILK:"cmTC_0234a.dir\\Debug\\cmTC_0234a.ilk" /NOLOGO kernel32.lib user32.lib gdi32.lib winspool.lib shell32.lib ole32.lib oleaut32.lib uuid.lib comdlg32.lib advapi32.lib /MANIFEST /MANIFESTUAC:"level='asInvoker' uiAccess='false'" /manifest:embed /DEBUG /PDB:"C:/project/wifi_share/wifi_share/build/windows/x64/CMakeFiles/CMakeScratch/TryCompile-kl7n9t/Debug/cmTC_0234a.pdb" /SUBSYSTEM:CONSOLE /TLBID:1 /DYNAMICBASE /NXCOMPAT /IMPLIB:"C:/project/wifi_share/wifi_share/build/windows/x64/CMakeFiles/CMakeScratch/TryCompile-kl7n9t/Debug/cmTC_0234a.lib" /MACHINE:X64  /machine:x64 cmTC_0234a.dir\\Debug\\CMakeCXXCompilerABI.obj
-          cmTC_0234a.vcxproj -> C:\\project\\wifi_share\\wifi_share\\build\\windows\\x64\\CMakeFiles\\CMakeScratch\\TryCompile-kl7n9t\\Debug\\cmTC_0234a.exe
+          C:\\Program Files (x86)\\Microsoft Visual Studio\\2022\\BuildTools\\VC\\Tools\\MSVC\\14.42.34433\\bin\\HostX64\\x64\\link.exe /ERRORREPORT:QUEUE /OUT:"C:\\project1\\wifi_share\\wifi_share\\build\\windows\\x64\\CMakeFiles\\CMakeScratch\\TryCompile-zdc0kl\\Debug\\cmTC_7af13.exe" /INCREMENTAL /ILK:"cmTC_7af13.dir\\Debug\\cmTC_7af13.ilk" /NOLOGO kernel32.lib user32.lib gdi32.lib winspool.lib shell32.lib ole32.lib oleaut32.lib uuid.lib comdlg32.lib advapi32.lib /MANIFEST /MANIFESTUAC:"level='asInvoker' uiAccess='false'" /manifest:embed /DEBUG /PDB:"C:/project1/wifi_share/wifi_share/build/windows/x64/CMakeFiles/CMakeScratch/TryCompile-zdc0kl/Debug/cmTC_7af13.pdb" /SUBSYSTEM:CONSOLE /TLBID:1 /DYNAMICBASE /NXCOMPAT /IMPLIB:"C:/project1/wifi_share/wifi_share/build/windows/x64/CMakeFiles/CMakeScratch/TryCompile-zdc0kl/Debug/cmTC_7af13.lib" /MACHINE:X64  /machine:x64 cmTC_7af13.dir\\Debug\\CMakeCXXCompilerABI.obj
+          cmTC_7af13.vcxproj -> C:\\project1\\wifi_share\\wifi_share\\build\\windows\\x64\\CMakeFiles\\CMakeScratch\\TryCompile-zdc0kl\\Debug\\cmTC_7af13.exe
         FinalizeBuildStatus:
-          Deleting file "cmTC_0234a.dir\\Debug\\cmTC_0234a.tlog\\unsuccessfulbuild".
-          Touching "cmTC_0234a.dir\\Debug\\cmTC_0234a.tlog\\cmTC_0234a.lastbuildstate".
-        Done Building Project "C:\\project\\wifi_share\\wifi_share\\build\\windows\\x64\\CMakeFiles\\CMakeScratch\\TryCompile-kl7n9t\\cmTC_0234a.vcxproj" (default targets).
+          Deleting file "cmTC_7af13.dir\\Debug\\cmTC_7af13.tlog\\unsuccessfulbuild".
+          Touching "cmTC_7af13.dir\\Debug\\cmTC_7af13.tlog\\cmTC_7af13.lastbuildstate".
+        Done Building Project "C:\\project1\\wifi_share\\wifi_share\\build\\windows\\x64\\CMakeFiles\\CMakeScratch\\TryCompile-zdc0kl\\cmTC_7af13.vcxproj" (default targets).
         
         Build succeeded.
             0 Warning(s)
             0 Error(s)
         
-        Time Elapsed 00:00:00.78
+        Time Elapsed 00:00:00.75
         
       exitCode: 0
   -
