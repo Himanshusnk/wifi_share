@@ -1,9 +1,14 @@
 import 'dart:async';
 import 'dart:io';
+import 'dart:math';
 import 'package:flutter/material.dart';
 import '../models/device_model.dart';
+import '../models/transfer_history_model.dart';
 import '../services/network_service.dart';
 import '../services/udp_discovery_service.dart';
+import '../services/tcp_transfer_service.dart';
+import '../services/file_picker_service.dart';
+import '../services/database_helper.dart';
 import '../widgets/custom_button.dart';
 import '../widgets/device_tile.dart';
 import 'send_screen.dart';
@@ -19,18 +24,172 @@ class HomeScreen extends StatefulWidget {
 class _HomeScreenState extends State<HomeScreen> {
   final UdpDiscoveryService discoveryService = UdpDiscoveryService();
   final NetworkService networkService = NetworkService();
+  final FilePickerService filePickerService = FilePickerService();
+  final TcpTransferService tcpService = TcpTransferService();
+  final DatabaseHelper dbHelper = DatabaseHelper();
 
   List<Device> devices = [];
+  List<TransferHistory> historyList = [];
   String localIp = "Loading...";
+  String dbFolder = "Loading...";
   bool isDiscovering = false;
 
   Timer? _discoveryTimer;
 
+  // App initialization states
+  bool isInitializing = true;
+
   @override
   void initState() {
     super.initState();
+    checkAppStatus();
+  }
+
+  Future<void> checkAppStatus() async {
+    setState(() {
+      isInitializing = true;
+    });
+
+    // Check the effective database folder path (custom or default)
+    final dbPath = await dbHelper.getEffectiveDatabasePath();
+    setState(() {
+      dbFolder = dbPath;
+      isInitializing = false;
+    });
+
+    // Initialize discovery & history
     initializeDiscovery();
     loadLocalIp();
+    loadHistory();
+  }
+
+  Future<void> loadHistory() async {
+    try {
+      final list = await dbHelper.getHistory(limit: 5);
+      final path = await dbHelper.getEffectiveDatabasePath();
+      setState(() {
+        historyList = list;
+        dbFolder = path;
+      });
+    } catch (e) {
+      debugPrint("Error loading history: $e");
+    }
+  }
+
+  Future<void> clearHistory() async {
+    final confirm = await showDialog<bool>(
+      context: context,
+      builder: (context) {
+        return Dialog(
+          backgroundColor: const Color(0xFF1E293B), // Slate 800
+          shape: RoundedRectangleBorder(
+            borderRadius: BorderRadius.circular(28),
+          ),
+          child: Container(
+            constraints: const BoxConstraints(maxWidth: 320),
+            padding: const EdgeInsets.symmetric(horizontal: 24, vertical: 28),
+            child: Column(
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                const Icon(
+                  Icons.delete_sweep_rounded,
+                  size: 40,
+                  color: Colors.redAccent,
+                ),
+                const SizedBox(height: 16),
+                const Text(
+                  "Clear History",
+                  style: TextStyle(
+                    fontSize: 18,
+                    fontWeight: FontWeight.bold,
+                    color: Colors.white,
+                  ),
+                ),
+                const SizedBox(height: 12),
+                const Text(
+                  "Are you sure you want to clear all transfer history? This action cannot be undone.",
+                  textAlign: TextAlign.center,
+                  style: TextStyle(
+                    color: Colors.grey,
+                    fontSize: 14,
+                    height: 1.4,
+                  ),
+                ),
+                const SizedBox(height: 24),
+                Row(
+                  children: [
+                    Expanded(
+                      child: TextButton(
+                        onPressed: () => Navigator.pop(context, false),
+                        style: TextButton.styleFrom(
+                          padding: const EdgeInsets.symmetric(vertical: 12),
+                          shape: RoundedRectangleBorder(
+                            borderRadius: BorderRadius.circular(12),
+                          ),
+                        ),
+                        child: const Text(
+                          "Cancel",
+                          style: TextStyle(color: Colors.grey, fontWeight: FontWeight.bold),
+                        ),
+                      ),
+                    ),
+                    const SizedBox(width: 12),
+                    Expanded(
+                      child: ElevatedButton(
+                        onPressed: () => Navigator.pop(context, true),
+                        style: ElevatedButton.styleFrom(
+                          backgroundColor: Colors.redAccent,
+                          foregroundColor: Colors.white,
+                          elevation: 0,
+                          padding: const EdgeInsets.symmetric(vertical: 12),
+                          shape: RoundedRectangleBorder(
+                            borderRadius: BorderRadius.circular(12),
+                          ),
+                        ),
+                        child: const Text(
+                          "Clear",
+                          style: TextStyle(fontWeight: FontWeight.bold),
+                        ),
+                      ),
+                    ),
+                  ],
+                ),
+              ],
+            ),
+          ),
+        );
+      },
+    );
+
+    if (confirm == true) {
+      await dbHelper.clearHistory();
+      loadHistory();
+      if (mounted) {
+        ScaffoldMessenger.of(context).showSnackBar(
+          const SnackBar(content: Text("History cleared")),
+        );
+      }
+    }
+  }
+
+
+
+  Future<void> selectDatabaseFolder() async {
+    try {
+      final path = await filePickerService.pickDirectory();
+      if (path != null) {
+        await dbHelper.setCustomDatabasePath(path);
+        checkAppStatus();
+      }
+    } catch (e) {
+      debugPrint("Error picking directory: $e");
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(
+          content: Text("Error picking folder: $e"),
+          backgroundColor: Colors.redAccent,
+        ),
+      );
+    }
   }
 
   Future<void> initializeDiscovery() async {
@@ -118,76 +277,112 @@ class _HomeScreenState extends State<HomeScreen> {
   }
 
   void onDeviceTapped(Device device) {
-    showModalBottomSheet(
+    showDialog(
       context: context,
-      backgroundColor: const Color(0xFF1E293B), // Slate 800
-      shape: const RoundedRectangleBorder(
-        borderRadius: BorderRadius.vertical(
-          top: Radius.circular(20),
-        ),
-      ),
       builder: (context) {
-        return Padding(
-          padding: const EdgeInsets.all(24),
-          child: Column(
-            mainAxisSize: MainAxisSize.min,
-            children: [
-              const Icon(
-                Icons.computer_rounded,
-                size: 48,
-                color: Colors.cyanAccent,
-              ),
-              const SizedBox(height: 10),
-              Text(
-                device.name,
-                style: const TextStyle(
-                  fontSize: 20,
-                  fontWeight: FontWeight.bold,
-                  color: Colors.white,
+        return Dialog(
+          backgroundColor: const Color(0xFF1E293B), // Slate 800
+          shape: RoundedRectangleBorder(
+            borderRadius: BorderRadius.circular(28),
+          ),
+          child: Container(
+            constraints: const BoxConstraints(maxWidth: 320),
+            padding: const EdgeInsets.fromLTRB(24, 16, 24, 28),
+            child: Column(
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                Align(
+                  alignment: Alignment.topRight,
+                  child: IconButton(
+                    icon: const Icon(Icons.close_rounded, color: Colors.grey, size: 20),
+                    onPressed: () => Navigator.pop(context),
+                    padding: EdgeInsets.zero,
+                    constraints: const BoxConstraints(),
+                    splashRadius: 20,
+                  ),
                 ),
-              ),
-              Text(
-                device.ip,
-                style: const TextStyle(
-                  color: Colors.grey,
+                const Icon(
+                  Icons.computer_rounded,
+                  size: 48,
+                  color: Colors.cyanAccent,
                 ),
-              ),
-              const SizedBox(height: 24),
-              CustomButton(
-                text: "Send File",
-                icon: Icons.upload_file,
-                onPressed: () {
-                  Navigator.pop(context);
-                  Navigator.push(
-                    context,
-                    MaterialPageRoute(
-                      builder: (_) => SendScreen(
-                        deviceIp: device.ip,
+                const SizedBox(height: 16),
+                Text(
+                  device.name,
+                  textAlign: TextAlign.center,
+                  style: const TextStyle(
+                    fontSize: 20,
+                    fontWeight: FontWeight.bold,
+                    color: Colors.white,
+                  ),
+                ),
+                const SizedBox(height: 4),
+                Text(
+                  device.ip,
+                  style: const TextStyle(
+                    color: Colors.grey,
+                    fontSize: 14,
+                  ),
+                ),
+                const SizedBox(height: 24),
+                CustomButton(
+                  text: "Send File",
+                  icon: Icons.upload_file,
+                  onPressed: () async {
+                    Navigator.pop(context);
+                    await Navigator.push(
+                      context,
+                      MaterialPageRoute(
+                        builder: (_) => SendScreen(
+                          deviceIp: device.ip,
+                        ),
                       ),
-                    ),
-                  );
-                },
-              ),
-              const SizedBox(height: 12),
-              CustomButton(
-                text: "Receive File",
-                icon: Icons.download,
-                onPressed: () {
-                  Navigator.pop(context);
-                  Navigator.push(
-                    context,
-                    MaterialPageRoute(
-                      builder: (_) => const ReceiveScreen(),
-                    ),
-                  );
-                },
-              ),
-              const SizedBox(height: 12),
-            ],
+                    );
+                    loadHistory(); // Reload history logs when returning
+                  },
+                ),
+                const SizedBox(height: 12),
+                CustomButton(
+                  text: "Receive File",
+                  icon: Icons.download,
+                  onPressed: () async {
+                    Navigator.pop(context);
+                    await Navigator.push(
+                      context,
+                      MaterialPageRoute(
+                        builder: (_) => const ReceiveScreen(),
+                      ),
+                    );
+                    loadHistory(); // Reload history logs when returning
+                  },
+                ),
+              ],
+            ),
           ),
         );
       },
     );
+  }
+
+  String formatBytes(int bytes) {
+    if (bytes <= 0) return "0 B";
+    const suffixes = ["B", "KB", "MB", "GB", "TB"];
+    var i = (log(bytes) / log(1024)).floor();
+    return "${(bytes / pow(1024, i)).toStringAsFixed(1)} ${suffixes[i]}";
+  }
+
+  String formatTimestamp(String timestamp) {
+    try {
+      final parts = timestamp.split('.');
+      if (parts.isNotEmpty) {
+        final cleanDate = parts.first;
+        if (cleanDate.length > 16) {
+          return cleanDate.substring(0, 16);
+        }
+        return cleanDate;
+      }
+    } catch (_) {}
+    return timestamp;
   }
 
   @override
@@ -199,6 +394,19 @@ class _HomeScreenState extends State<HomeScreen> {
 
   @override
   Widget build(BuildContext context) {
+    if (isInitializing) {
+      return const Scaffold(
+        backgroundColor: Color(0xFF0F172A),
+        body: Center(
+          child: CircularProgressIndicator(
+            valueColor: AlwaysStoppedAnimation<Color>(Colors.cyan),
+          ),
+        ),
+      );
+    }
+
+
+
     return Scaffold(
       backgroundColor: const Color(0xFF0F172A), // Slate 900
       appBar: AppBar(
@@ -207,37 +415,55 @@ class _HomeScreenState extends State<HomeScreen> {
           style: TextStyle(fontWeight: FontWeight.bold),
         ),
         centerTitle: true,
+        actions: [
+          IconButton(
+            icon: const Icon(Icons.settings_rounded),
+            tooltip: "Database Settings",
+            onPressed: selectDatabaseFolder,
+          ),
+        ],
       ),
-      body: Padding(
-        padding: const EdgeInsets.all(20),
-        child: Column(
-          children: [
-            Card(
-              child: ListTile(
-                leading: const Icon(Icons.wifi, color: Colors.cyanAccent),
-                title: const Text(
-                  "My IP Address",
-                  style: TextStyle(fontWeight: FontWeight.bold),
-                ),
-                subtitle: Text(localIp),
+      body: CustomScrollView(
+        slivers: [
+          // 1. Core discovery and local info
+          SliverToBoxAdapter(
+            child: Padding(
+              padding: const EdgeInsets.fromLTRB(16, 16, 16, 0),
+              child: Column(
+                children: [
+                  Card(
+                    child: ListTile(
+                      leading: const Icon(Icons.wifi, color: Colors.cyanAccent),
+                      title: const Text(
+                        "My IP Address",
+                        style: TextStyle(fontWeight: FontWeight.bold),
+                      ),
+                      subtitle: Text(localIp),
+                    ),
+                  ),
+                  const SizedBox(height: 16),
+                  CustomButton(
+                    text: isDiscovering ? "Discovering..." : "Discover Devices",
+                    icon: Icons.search,
+                    onPressed: isDiscovering ? () {} : discoverDevices,
+                  ),
+                  const SizedBox(height: 24),
+                  const Divider(color: Colors.white10),
+                  const SizedBox(height: 12),
+                ],
               ),
             ),
-            const SizedBox(height: 20),
-            CustomButton(
-              text: isDiscovering ? "Discovering..." : "Discover Devices",
-              icon: Icons.search,
-              onPressed: isDiscovering ? () {} : discoverDevices,
-            ),
-            const SizedBox(height: 25),
-            const Divider(color: Colors.white10),
-            const SizedBox(height: 10),
-            Row(
+          ),
+
+          // 2. Devices Header
+          SliverToBoxAdapter(
+            child: Row(
               mainAxisAlignment: MainAxisAlignment.center,
               children: [
                 const Text(
                   "Devices Found",
                   style: TextStyle(
-                    fontSize: 22,
+                    fontSize: 18,
                     fontWeight: FontWeight.bold,
                     color: Colors.white,
                   ),
@@ -245,12 +471,12 @@ class _HomeScreenState extends State<HomeScreen> {
                 if (devices.isNotEmpty) ...[
                   const SizedBox(width: 8),
                   CircleAvatar(
-                    radius: 12,
+                    radius: 11,
                     backgroundColor: Colors.cyan,
                     child: Text(
                       "${devices.length}",
                       style: const TextStyle(
-                        fontSize: 12,
+                        fontSize: 11,
                         color: Colors.black,
                         fontWeight: FontWeight.bold,
                       ),
@@ -259,46 +485,49 @@ class _HomeScreenState extends State<HomeScreen> {
                 ],
               ],
             ),
-            const SizedBox(height: 6),
-            const Text(
-              "Tap a device to send or receive files",
-              style: TextStyle(
-                color: Colors.grey,
-                fontSize: 13,
+          ),
+          
+          const SliverToBoxAdapter(
+            child: Padding(
+              padding: EdgeInsets.symmetric(vertical: 4.0),
+              child: Text(
+                "Tap a device to send or receive files",
+                style: TextStyle(color: Colors.grey, fontSize: 12),
+                textAlign: TextAlign.center,
               ),
             ),
-            const SizedBox(height: 10),
-            Expanded(
-              child: isDiscovering
-                  ? const Center(
-                      child: Column(
-                        mainAxisAlignment: MainAxisAlignment.center,
-                        children: [
-                          CircularProgressIndicator(
-                            valueColor: AlwaysStoppedAnimation<Color>(Colors.cyan),
-                          ),
-                          SizedBox(height: 16),
-                          Text(
-                            "Searching for devices...",
-                            style: TextStyle(color: Colors.grey),
-                          ),
-                        ],
+          ),
+
+          const SliverToBoxAdapter(child: SizedBox(height: 8)),
+
+          // 3. Devices List
+          isDiscovering
+              ? const SliverToBoxAdapter(
+                  child: Padding(
+                    padding: EdgeInsets.symmetric(vertical: 24.0),
+                    child: Center(
+                      child: CircularProgressIndicator(
+                        valueColor: AlwaysStoppedAnimation<Color>(Colors.cyan),
+                      ),
+                    ),
+                  ),
+                )
+              : devices.isEmpty
+                  ? const SliverToBoxAdapter(
+                      child: Padding(
+                        padding: EdgeInsets.symmetric(vertical: 24.0),
+                        child: Text(
+                          "No devices found.\nPress Discover Devices to search.",
+                          textAlign: TextAlign.center,
+                          style: TextStyle(fontSize: 14, color: Colors.grey),
+                        ),
                       ),
                     )
-                  : devices.isEmpty
-                      ? const Center(
-                          child: Text(
-                            "No devices found.\nPress Discover Devices to search.",
-                            textAlign: TextAlign.center,
-                            style: TextStyle(
-                              fontSize: 16,
-                              color: Colors.grey,
-                            ),
-                          ),
-                        )
-                      : ListView.builder(
-                          itemCount: devices.length,
-                          itemBuilder: (context, index) {
+                  : SliverPadding(
+                      padding: const EdgeInsets.symmetric(horizontal: 16.0),
+                      sliver: SliverList(
+                        delegate: SliverChildBuilderDelegate(
+                          (context, index) {
                             final device = devices[index];
                             return DeviceTile(
                               name: device.name,
@@ -306,10 +535,211 @@ class _HomeScreenState extends State<HomeScreen> {
                               onTap: () => onDeviceTapped(device),
                             );
                           },
+                          childCount: devices.length,
                         ),
+                      ),
+                    ),
+
+          const SliverToBoxAdapter(
+            child: Padding(
+              padding: EdgeInsets.fromLTRB(16, 24, 16, 12),
+              child: Divider(color: Colors.white10),
             ),
-          ],
-        ),
+          ),
+
+          // 4. Transfer History Header
+          SliverToBoxAdapter(
+            child: Padding(
+              padding: const EdgeInsets.symmetric(horizontal: 16.0, vertical: 4.0),
+              child: Row(
+                mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                children: [
+                  const Text(
+                    "Transfer History",
+                    style: TextStyle(
+                      fontSize: 18,
+                      fontWeight: FontWeight.bold,
+                      color: Colors.white,
+                    ),
+                  ),
+                  if (historyList.isNotEmpty)
+                    IconButton(
+                      icon: const Icon(Icons.delete_sweep_rounded, color: Colors.grey),
+                      tooltip: "Clear All",
+                      onPressed: clearHistory,
+                    ),
+                ],
+              ),
+            ),
+          ),
+
+          // 5. History List
+          historyList.isEmpty
+              ? const SliverToBoxAdapter(
+                  child: Padding(
+                    padding: EdgeInsets.symmetric(vertical: 32.0),
+                    child: Column(
+                      children: [
+                        Icon(Icons.history_toggle_off_rounded, size: 48, color: Colors.grey),
+                        SizedBox(height: 12),
+                        Text(
+                          "No transfers logged yet.",
+                          style: TextStyle(color: Colors.grey, fontSize: 14),
+                        ),
+                      ],
+                    ),
+                  ),
+                )
+              : SliverPadding(
+                  padding: const EdgeInsets.symmetric(horizontal: 16.0),
+                  sliver: SliverList(
+                    delegate: SliverChildBuilderDelegate(
+                      (context, index) {
+                        final record = historyList[index];
+                        final isSent = record.direction == "Sent";
+                        final isSuccess = record.status == "Completed";
+
+                        final directionIcon = isSent
+                            ? Icons.arrow_upward_rounded
+                            : Icons.arrow_downward_rounded;
+                        final directionColor = isSent
+                            ? Colors.greenAccent
+                            : Colors.cyanAccent;
+
+                        return Card(
+                          margin: const EdgeInsets.symmetric(vertical: 6),
+                          shape: RoundedRectangleBorder(
+                            borderRadius: BorderRadius.circular(12),
+                            side: BorderSide(
+                              color: Colors.white.withOpacity(0.03),
+                              width: 1,
+                            ),
+                          ),
+                          child: Padding(
+                            padding: const EdgeInsets.all(16.0),
+                            child: Row(
+                              crossAxisAlignment: CrossAxisAlignment.start,
+                              children: [
+                                Container(
+                                  padding: const EdgeInsets.all(8),
+                                  decoration: BoxDecoration(
+                                    color: directionColor.withOpacity(0.1),
+                                    shape: BoxShape.circle,
+                                  ),
+                                  child: Icon(
+                                    directionIcon,
+                                    color: directionColor,
+                                    size: 18,
+                                  ),
+                                ),
+                                const SizedBox(width: 12),
+                                Expanded(
+                                  child: Column(
+                                    crossAxisAlignment:
+                                        CrossAxisAlignment.start,
+                                    children: [
+                                      Text(
+                                        record.fileName,
+                                        style: const TextStyle(
+                                          color: Colors.white,
+                                          fontWeight: FontWeight.bold,
+                                          fontSize: 14,
+                                        ),
+                                        maxLines: 1,
+                                        overflow: TextOverflow.ellipsis,
+                                      ),
+                                      const SizedBox(height: 4),
+                                      Text(
+                                        formatBytes(record.fileSize),
+                                        style: const TextStyle(
+                                          color: Colors.grey,
+                                          fontSize: 12,
+                                        ),
+                                      ),
+                                      const SizedBox(height: 8),
+                                      Row(
+                                        children: [
+                                          const Icon(Icons.swap_horiz_rounded,
+                                              size: 12, color: Colors.grey),
+                                          const SizedBox(width: 4),
+                                          Expanded(
+                                            child: Text(
+                                              isSent
+                                                  ? "To: ${record.receiverIp}"
+                                                  : "From: ${record.senderIp}",
+                                              style: const TextStyle(
+                                                color: Colors.white60,
+                                                fontSize: 11,
+                                              ),
+                                              maxLines: 1,
+                                              overflow: TextOverflow.ellipsis,
+                                            ),
+                                          ),
+                                        ],
+                                      ),
+                                      const SizedBox(height: 4),
+                                      Row(
+                                        children: [
+                                          const Icon(Icons.access_time_rounded,
+                                              size: 12, color: Colors.grey),
+                                          const SizedBox(width: 4),
+                                          Text(
+                                            formatTimestamp(record.timestamp),
+                                            style: const TextStyle(
+                                              color: Colors.white38,
+                                              fontSize: 11,
+                                            ),
+                                          ),
+                                        ],
+                                      ),
+                                    ],
+                                  ),
+                                ),
+                                const SizedBox(width: 8),
+                                Container(
+                                  padding: const EdgeInsets.symmetric(
+                                      horizontal: 8, vertical: 4),
+                                  decoration: BoxDecoration(
+                                    color: isSuccess
+                                        ? Colors.green.withOpacity(0.1)
+                                        : Colors.red.withOpacity(0.1),
+                                    borderRadius: BorderRadius.circular(8),
+                                  ),
+                                  child: Text(
+                                    record.status,
+                                    style: TextStyle(
+                                      color: isSuccess
+                                          ? Colors.green
+                                          : Colors.redAccent,
+                                      fontSize: 10,
+                                      fontWeight: FontWeight.bold,
+                                    ),
+                                  ),
+                                ),
+                              ],
+                            ),
+                          ),
+                        );
+                      },
+                      childCount: historyList.length,
+                    ),
+                  ),
+                ),
+
+          // 6. DB Location Footer
+          SliverToBoxAdapter(
+            child: Container(
+              width: double.infinity,
+              padding: const EdgeInsets.symmetric(vertical: 24, horizontal: 16),
+              color: Colors.transparent,
+              child: Text(
+                "Database Path: $dbFolder",
+                style: const TextStyle(color: Colors.grey, fontSize: 10),
+                textAlign: TextAlign.center,
+              ),
+            ),
+          ),
+        ],
       ),
     );
   }

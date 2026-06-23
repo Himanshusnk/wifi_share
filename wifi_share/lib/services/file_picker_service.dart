@@ -11,4 +11,8 @@ class FilePickerService {
 
     return null;
   }
+
+  Future<String?> pickDirectory() async {
+    return await FilePicker.platform.getDirectoryPath();
+  }
 }

@@ -1,5 +1,8 @@
 import 'package:flutter/material.dart';
 import '../services/tcp_transfer_service.dart';
+import '../services/database_helper.dart';
+import '../models/transfer_history_model.dart';
+import '../services/network_service.dart';
 
 class ReceiveScreen extends StatefulWidget {
   const ReceiveScreen({super.key});
@@ -20,6 +23,7 @@ class _ReceiveScreenState extends State<ReceiveScreen> {
   int totalBytes = 0;
   bool isDone = false;
   bool isFailed = false;
+  String? senderIp;
 
   @override
   void initState() {
@@ -28,6 +32,8 @@ class _ReceiveScreenState extends State<ReceiveScreen> {
   }
 
   Future<void> startReceiver() async {
+    await tcpService.stopServer();
+
     setState(() {
       isDone = false;
       isFailed = false;
@@ -41,9 +47,10 @@ class _ReceiveScreenState extends State<ReceiveScreen> {
 
     try {
       await tcpService.startServer(
-        onStart: (fileName, total) {
+        onStart: (sender, fileName, total) {
           if (!mounted) return;
           setState(() {
+            senderIp = sender;
             receivingFileName = fileName;
             totalBytes = total;
             receivedBytes = 0;
@@ -58,7 +65,24 @@ class _ReceiveScreenState extends State<ReceiveScreen> {
             progress = totalBytes == 0 ? 0 : received / totalBytes;
           });
         },
-        onDone: (path) {
+        onDone: (path) async {
+          try {
+            final localIp = await NetworkService().getLocalIp();
+            await DatabaseHelper().insertRecord(
+              TransferHistory(
+                fileName: receivingFileName ?? "Unknown",
+                fileSize: totalBytes,
+                senderIp: senderIp ?? "Unknown",
+                receiverIp: localIp,
+                timestamp: DateTime.now().toString(),
+                direction: "Received",
+                status: "Completed",
+              ),
+            );
+          } catch (e) {
+            debugPrint("Failed to log transfer history: $e");
+          }
+
           if (!mounted) return;
           setState(() {
             isDone = true;
@@ -73,7 +97,24 @@ class _ReceiveScreenState extends State<ReceiveScreen> {
             ),
           );
         },
-        onError: (error) {
+        onError: (error) async {
+          try {
+            final localIp = await NetworkService().getLocalIp();
+            await DatabaseHelper().insertRecord(
+              TransferHistory(
+                fileName: receivingFileName ?? "Unknown",
+                fileSize: totalBytes,
+                senderIp: senderIp ?? "Unknown",
+                receiverIp: localIp,
+                timestamp: DateTime.now().toString(),
+                direction: "Received",
+                status: "Failed",
+              ),
+            );
+          } catch (e) {
+            debugPrint("Failed to log transfer history: $e");
+          }
+
           if (!mounted) return;
           setState(() {
             isFailed = true;

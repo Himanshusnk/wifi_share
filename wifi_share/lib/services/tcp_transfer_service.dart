@@ -1,13 +1,15 @@
+import 'dart:async';
 import 'dart:convert';
 import 'dart:io';
 import 'dart:typed_data';
+import 'package:path_provider/path_provider.dart';
 
 class TcpTransferService {
   static const int port = 9999;
   ServerSocket? _server;
 
   Future<void> startServer({
-    required void Function(String fileName, int totalBytes) onStart,
+    required void Function(String senderIp, String fileName, int totalBytes) onStart,
     required void Function(int receivedBytes) onProgress,
     required void Function(String savedPath) onDone,
     required void Function(String error) onError,
@@ -17,6 +19,7 @@ class TcpTransferService {
       print("TCP Server running on port $port");
 
       _server!.listen((Socket client) {
+        final senderIp = client.remoteAddress.address;
         final buffer = <int>[];
         int nameLen = -1;
         int totalBytes = -1;
@@ -25,7 +28,9 @@ class TcpTransferService {
         IOSink? fileSink;
         int received = 0;
 
-        client.listen((chunk) async {
+        late StreamSubscription<Uint8List> subscription;
+
+        subscription = client.listen((chunk) async {
           try {
             if (!headerParsed) {
               buffer.addAll(chunk);
@@ -39,6 +44,9 @@ class TcpTransferService {
 
               // Parse file name and file size
               if (nameLen != -1 && buffer.length >= 12 + nameLen) {
+                // Pause incoming data chunks while performing asynchronous initialization
+                subscription.pause();
+
                 fileName = utf8.decode(buffer.sublist(4, 4 + nameLen));
                 totalBytes = ByteData.sublistView(
                   Uint8List.fromList(
@@ -47,22 +55,52 @@ class TcpTransferService {
                 ).getInt64(0);
                 headerParsed = true;
 
-                onStart(fileName, totalBytes);
+                onStart(senderIp, fileName, totalBytes);
 
                 final remainingBytes = buffer.sublist(12 + nameLen);
-                final savePath = _getSavePath(fileName);
+                final savePath = await _getSavePath(fileName);
                 final saveFile = File(savePath);
-                
+
+                int currentFileOffset = 0;
+                if (await saveFile.exists()) {
+                  currentFileOffset = await saveFile.length();
+                  if (currentFileOffset > totalBytes) {
+                    await saveFile.delete();
+                    currentFileOffset = 0;
+                  }
+                }
+
+                // Send the offset response back to the client (8 bytes, Int64)
+                final offsetResponse = ByteData(8)..setInt64(0, currentFileOffset);
+                client.add(offsetResponse.buffer.asUint8List());
+                await client.flush();
+
+                if (currentFileOffset == totalBytes) {
+                  // File already fully received
+                  client.close();
+                  onDone(savePath);
+                  return;
+                }
+
                 if (!await saveFile.parent.exists()) {
                   await saveFile.parent.create(recursive: true);
                 }
-                fileSink = saveFile.openWrite();
+                
+                // Open in append mode if we have a partial file, otherwise write mode
+                fileSink = saveFile.openWrite(
+                  mode: currentFileOffset > 0 ? FileMode.append : FileMode.write,
+                );
+                
+                received = currentFileOffset;
 
                 if (remainingBytes.isNotEmpty) {
                   fileSink!.add(remainingBytes);
                   received += remainingBytes.length;
                   onProgress(received);
                 }
+
+                // Resume receiving data chunks
+                subscription.resume();
               }
             } else {
               fileSink?.add(chunk);
@@ -81,7 +119,8 @@ class TcpTransferService {
             if (fileSink != null) {
               await fileSink!.flush();
               await fileSink!.close();
-              onDone(_getSavePath(fileName));
+              final savePath = await _getSavePath(fileName);
+              onDone(savePath);
             }
           } catch (e) {
             onError(e.toString());
@@ -129,9 +168,55 @@ class TcpTransferService {
 
       await socket.flush();
 
-      // 4. Stream the file content
-      final fileStream = file.openRead();
-      int sent = 0;
+      // Read offset handshake back from receiver (8 bytes)
+      int startOffset = 0;
+      final completer = Completer<int>();
+      final offsetBytes = <int>[];
+      StreamSubscription<Uint8List>? subscription;
+
+      subscription = socket.listen(
+        (chunk) {
+          offsetBytes.addAll(chunk);
+          if (offsetBytes.length >= 8) {
+            try {
+              final offset = ByteData.sublistView(
+                Uint8List.fromList(offsetBytes.sublist(0, 8)),
+              ).getInt64(0);
+              completer.complete(offset);
+            } catch (e) {
+              completer.completeError(e);
+            }
+            subscription?.cancel();
+          }
+        },
+        onError: (err) {
+          if (!completer.isCompleted) completer.completeError(err);
+        },
+        onDone: () {
+          if (!completer.isCompleted) {
+            completer.completeError(Exception("Receiver closed connection before sending offset"));
+          }
+        },
+        cancelOnError: true,
+      );
+
+      try {
+        startOffset = await completer.future.timeout(const Duration(seconds: 10));
+      } catch (e) {
+        socket.destroy();
+        rethrow;
+      }
+
+      if (startOffset >= totalBytes) {
+        // Already fully received!
+        socket.close();
+        onDone();
+        return;
+      }
+
+      // Stream the file content starting from startOffset
+      final fileStream = file.openRead(startOffset);
+      int sent = startOffset;
 
       await for (final chunk in fileStream) {
         socket.add(chunk);
@@ -148,11 +233,25 @@ class TcpTransferService {
     }
   }
 
-  String _getSavePath(String fileName) {
+  Future<String> _getSavePath(String fileName) async {
     if (Platform.isWindows) {
       final userProfile = Platform.environment['USERPROFILE'] ?? 'C:\\Users';
       return '$userProfile\\Downloads\\$fileName';
     } else if (Platform.isAndroid) {
+      try {
+        final extDir = await getExternalStorageDirectory();
+        if (extDir != null) {
+          String path = extDir.path.replaceAll('/Android/data/', '/Android/media/');
+          if (path.endsWith('/files')) {
+            path = path.substring(0, path.length - 6);
+          }
+          final dir = Directory(path);
+          if (!await dir.exists()) {
+            await dir.create(recursive: true);
+          }
+          return '$path/$fileName';
+        }
+      } catch (_) {}
       return '/storage/emulated/0/Download/$fileName';
     } else {
       final home = Platform.environment['HOME'] ?? '';
@@ -160,8 +259,11 @@ class TcpTransferService {
     }
   }
 
-  void stopServer() {
-    _server?.close();
+  Future<void> stopServer() async {
+    final server = _server;
     _server = null;
+    if (server != null) {
+      await server.close();
+    }
   }
 }

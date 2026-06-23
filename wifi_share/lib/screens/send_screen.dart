@@ -1,6 +1,8 @@
+import 'dart:async';
 import 'package:flutter/material.dart';
 import '../services/file_picker_service.dart';
 import '../services/tcp_transfer_service.dart';
+import '../services/background_transfer_manager.dart';
 
 class SendScreen extends StatefulWidget {
   final String deviceIp;
@@ -23,6 +25,34 @@ class _SendScreenState extends State<SendScreen> {
   bool isDone = false;
   String? errorMessage;
 
+  StreamSubscription<TransferProgressUpdate>? _progressSubscription;
+
+  @override
+  void initState() {
+    super.initState();
+    _subscribeToTransfers();
+  }
+
+  void _subscribeToTransfers() {
+    _progressSubscription = BackgroundTransferManager().progressStream.listen((event) {
+      if (event.ip == widget.deviceIp && event.filePath == selectedFilePath) {
+        if (!mounted) return;
+        setState(() {
+          isSending = (event.status == TransferStatus.connecting || event.status == TransferStatus.sending);
+          isDone = (event.status == TransferStatus.completed);
+          progress = event.progress;
+          errorMessage = event.status == TransferStatus.failed ? event.error : null;
+        });
+      }
+    });
+  }
+
+  @override
+  void dispose() {
+    _progressSubscription?.cancel();
+    super.dispose();
+  }
+
   Future<void> chooseFile() async {
     String? path = await filePickerService.pickFile();
 
@@ -33,6 +63,7 @@ class _SendScreenState extends State<SendScreen> {
         isDone = false;
         errorMessage = null;
         progress = 0;
+        isSending = false;
       });
     }
   }
@@ -52,42 +83,13 @@ class _SendScreenState extends State<SendScreen> {
       progress = 0;
     });
 
-    await tcpService.sendFile(
-      ip: widget.deviceIp,
-      filePath: selectedFilePath!,
-      onProgress: (sent, total) {
-        if (!mounted) return;
-        setState(() {
-          progress = total == 0 ? 0 : sent / total;
-        });
-      },
-      onDone: () {
-        if (!mounted) return;
-        setState(() {
-          isSending = false;
-          isDone = true;
-          progress = 1.0;
-        });
-        ScaffoldMessenger.of(context).showSnackBar(
-          const SnackBar(
-            content: Text("File sent successfully!"),
-            backgroundColor: Colors.green,
-          ),
-        );
-      },
-      onError: (error) {
-        if (!mounted) return;
-        setState(() {
-          isSending = false;
-          errorMessage = error;
-        });
-        ScaffoldMessenger.of(context).showSnackBar(
-          SnackBar(
-            content: Text("Failed: $error"),
-            backgroundColor: Colors.red,
-          ),
-        );
-      },
+    BackgroundTransferManager().addTransfer(widget.deviceIp, selectedFilePath!);
+
+    ScaffoldMessenger.of(context).showSnackBar(
+      const SnackBar(
+        content: Text("Transfer added to background queue..."),
+        backgroundColor: Colors.cyan,
+      ),
     );
   }
 
