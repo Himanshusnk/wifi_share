@@ -33,13 +33,37 @@ class BackgroundTransferManager {
     _retryTimer = null;
   }
 
-  void addTransfer(String ip, String filePath) {
+  Future<void> addTransfer(String ip, String filePath) async {
     final fileName = filePath.split('\\').last.split('/').last;
     
     // Avoid duplicate queue entries
     if (_pending.any((t) => t.ip == ip && t.filePath == filePath)) return;
 
-    _pending.add(PendingTransfer(ip: ip, filePath: filePath, fileName: fileName));
+    int? dbId;
+    try {
+      final localIp = await NetworkService().getLocalIp();
+      final fileSize = await File(filePath).length();
+      dbId = await DatabaseHelper().insertRecord(
+        TransferHistory(
+          fileName: fileName,
+          fileSize: fileSize,
+          senderIp: localIp,
+          receiverIp: ip,
+          timestamp: DateTime.now().toString(),
+          direction: "Sent",
+          status: "Failed", // Default status, updated to Completed on success
+        ),
+      );
+    } catch (e) {
+      debugPrint("Failed to insert initial db record: $e");
+    }
+
+    _pending.add(PendingTransfer(
+      ip: ip,
+      filePath: filePath,
+      fileName: fileName,
+      dbId: dbId,
+    ));
     
     // Trigger immediate check and start periodic monitoring
     _processPending();
@@ -83,43 +107,12 @@ class BackgroundTransferManager {
         onDone: () async {
           debugPrint("Background resume successful for ${transfer.fileName}");
           
-          try {
-            final localIp = await NetworkService().getLocalIp();
-            
-            // Check if there was an existing failed record to update
-            await DatabaseHelper().updateRecordStatus(
-              transfer.fileName,
-              localIp,
-              transfer.ip,
-              "Completed",
-            );
-            
-            // If no record was updated (e.g. first try succeeded in bg), insert a new completed record
-            // Actually, inserting record is fine since updateRecordStatus only updates 'Failed' status.
-            final list = await DatabaseHelper().getHistory();
-            final alreadyLogged = list.any((h) => 
-              h.fileName == transfer.fileName && 
-              h.senderIp == localIp && 
-              h.receiverIp == transfer.ip && 
-              h.status == "Completed"
-            );
-
-            if (!alreadyLogged) {
-              final fileSize = await File(transfer.filePath).length();
-              await DatabaseHelper().insertRecord(
-                TransferHistory(
-                  fileName: transfer.fileName,
-                  fileSize: fileSize,
-                  senderIp: localIp,
-                  receiverIp: transfer.ip,
-                  timestamp: DateTime.now().toString(),
-                  direction: "Sent",
-                  status: "Completed",
-                ),
-              );
+          if (transfer.dbId != null) {
+            try {
+              await DatabaseHelper().updateRecordStatusById(transfer.dbId!, "Completed");
+            } catch (e) {
+              debugPrint("Failed to update db record on success: $e");
             }
-          } catch (e) {
-            debugPrint("Failed to update db record on success: $e");
           }
 
           _progressController.add(TransferProgressUpdate(
@@ -138,30 +131,7 @@ class BackgroundTransferManager {
         onError: (err) async {
           debugPrint("Background resume attempt failed: $err");
           
-          try {
-            final localIp = await NetworkService().getLocalIp();
-            final list = await DatabaseHelper().getHistory();
-            final alreadyLogged = list.any((h) => 
-              h.fileName == transfer.fileName && 
-              h.senderIp == localIp && 
-              h.receiverIp == transfer.ip
-            );
-
-            if (!alreadyLogged) {
-              final fileSize = await File(transfer.filePath).length();
-              await DatabaseHelper().insertRecord(
-                TransferHistory(
-                  fileName: transfer.fileName,
-                  fileSize: fileSize,
-                  senderIp: localIp,
-                  receiverIp: transfer.ip,
-                  timestamp: DateTime.now().toString(),
-                  direction: "Sent",
-                  status: "Failed",
-                ),
-              );
-            }
-          } catch (_) {}
+          transfer.retryCount += 1;
 
           _progressController.add(TransferProgressUpdate(
             ip: transfer.ip,
@@ -171,7 +141,21 @@ class BackgroundTransferManager {
             error: err,
           ));
           
+          if (transfer.retryCount >= 3) {
+            debugPrint("Removing transfer ${transfer.fileName} from queue after 3 failed attempts.");
+            removeTransfer(transfer.ip, transfer.filePath);
+          } else {
+            // Rotate the failing transfer to the back of the queue
+            if (_pending.isNotEmpty && _pending.first == transfer) {
+              _pending.removeAt(0);
+              _pending.add(transfer);
+            }
+          }
+
           _isProcessing = false;
+
+          // Trigger next queue item after a small delay
+          Future.delayed(const Duration(milliseconds: 500), _processPending);
         },
       );
     } catch (e) {
@@ -185,11 +169,15 @@ class PendingTransfer {
   final String ip;
   final String filePath;
   final String fileName;
+  final int? dbId;
+  int retryCount;
 
   PendingTransfer({
     required this.ip,
     required this.filePath,
     required this.fileName,
+    this.dbId,
+    this.retryCount = 0,
   });
 }
 

@@ -9,10 +9,11 @@ import '../services/udp_discovery_service.dart';
 import '../services/tcp_transfer_service.dart';
 import '../services/file_picker_service.dart';
 import '../services/database_helper.dart';
-import '../widgets/custom_button.dart';
 import '../widgets/device_tile.dart';
 import 'send_screen.dart';
 import 'receive_screen.dart';
+import 'history_screen.dart';
+
 
 class HomeScreen extends StatefulWidget {
   const HomeScreen({super.key});
@@ -183,6 +184,7 @@ class _HomeScreenState extends State<HomeScreen> {
       }
     } catch (e) {
       debugPrint("Error picking directory: $e");
+      if (!mounted) return;
       ScaffoldMessenger.of(context).showSnackBar(
         SnackBar(
           content: Text("Error picking folder: $e"),
@@ -277,28 +279,27 @@ class _HomeScreenState extends State<HomeScreen> {
   }
 
   void onDeviceTapped(Device device) {
-    showDialog(
+    showModalBottomSheet(
       context: context,
+      backgroundColor: const Color(0xFF1E293B), // Slate 800
+      shape: const RoundedRectangleBorder(
+        borderRadius: BorderRadius.vertical(top: Radius.circular(28)),
+      ),
       builder: (context) {
-        return Dialog(
-          backgroundColor: const Color(0xFF1E293B), // Slate 800
-          shape: RoundedRectangleBorder(
-            borderRadius: BorderRadius.circular(28),
-          ),
+        return SafeArea(
           child: Container(
-            constraints: const BoxConstraints(maxWidth: 320),
-            padding: const EdgeInsets.fromLTRB(24, 16, 24, 28),
+            padding: const EdgeInsets.fromLTRB(24, 8, 24, 24),
             child: Column(
               mainAxisSize: MainAxisSize.min,
               children: [
-                Align(
-                  alignment: Alignment.topRight,
-                  child: IconButton(
-                    icon: const Icon(Icons.close_rounded, color: Colors.grey, size: 20),
-                    onPressed: () => Navigator.pop(context),
-                    padding: EdgeInsets.zero,
-                    constraints: const BoxConstraints(),
-                    splashRadius: 20,
+                // Drag handle indicator
+                Container(
+                  width: 36,
+                  height: 4,
+                  margin: const EdgeInsets.only(bottom: 24),
+                  decoration: BoxDecoration(
+                    color: Colors.white24,
+                    borderRadius: BorderRadius.circular(2),
                   ),
                 ),
                 const Icon(
@@ -325,36 +326,69 @@ class _HomeScreenState extends State<HomeScreen> {
                   ),
                 ),
                 const SizedBox(height: 24),
-                CustomButton(
-                  text: "Send File",
-                  icon: Icons.upload_file,
-                  onPressed: () async {
-                    Navigator.pop(context);
-                    await Navigator.push(
-                      context,
-                      MaterialPageRoute(
-                        builder: (_) => SendScreen(
-                          deviceIp: device.ip,
+                Row(
+                  children: [
+                    Expanded(
+                      child: ElevatedButton.icon(
+                        style: ElevatedButton.styleFrom(
+                          backgroundColor: Colors.cyan,
+                          foregroundColor: Colors.black,
+                          padding: const EdgeInsets.symmetric(vertical: 16),
+                          shape: RoundedRectangleBorder(
+                            borderRadius: BorderRadius.circular(16),
+                          ),
+                          elevation: 0,
                         ),
+                        icon: const Icon(Icons.upload_file_rounded, size: 20),
+                        label: const Text(
+                          "Send File",
+                          style: TextStyle(fontWeight: FontWeight.bold, fontSize: 15),
+                        ),
+                        onPressed: () async {
+                          Navigator.pop(context);
+                          await Navigator.push(
+                            context,
+                            MaterialPageRoute(
+                              builder: (_) => SendScreen(
+                                deviceIp: device.ip,
+                              ),
+                            ),
+                          );
+                          loadHistory(); // Reload history logs when returning
+                        },
                       ),
-                    );
-                    loadHistory(); // Reload history logs when returning
-                  },
-                ),
-                const SizedBox(height: 12),
-                CustomButton(
-                  text: "Receive File",
-                  icon: Icons.download,
-                  onPressed: () async {
-                    Navigator.pop(context);
-                    await Navigator.push(
-                      context,
-                      MaterialPageRoute(
-                        builder: (_) => const ReceiveScreen(),
+                    ),
+                    const SizedBox(width: 12),
+                    Expanded(
+                      child: ElevatedButton.icon(
+                        style: ElevatedButton.styleFrom(
+                          backgroundColor: Colors.white.withOpacity(0.08),
+                          foregroundColor: Colors.white,
+                          padding: const EdgeInsets.symmetric(vertical: 16),
+                          shape: RoundedRectangleBorder(
+                            borderRadius: BorderRadius.circular(16),
+                            side: BorderSide(color: Colors.white.withOpacity(0.05)),
+                          ),
+                          elevation: 0,
+                        ),
+                        icon: const Icon(Icons.download_rounded, size: 20),
+                        label: const Text(
+                          "Receive",
+                          style: TextStyle(fontWeight: FontWeight.bold, fontSize: 15),
+                        ),
+                        onPressed: () async {
+                          Navigator.pop(context);
+                          await Navigator.push(
+                            context,
+                            MaterialPageRoute(
+                              builder: (_) => const ReceiveScreen(),
+                            ),
+                          );
+                          loadHistory(); // Reload history logs when returning
+                        },
                       ),
-                    );
-                    loadHistory(); // Reload history logs when returning
-                  },
+                    ),
+                  ],
                 ),
               ],
             ),
@@ -405,8 +439,6 @@ class _HomeScreenState extends State<HomeScreen> {
       );
     }
 
-
-
     return Scaffold(
       backgroundColor: const Color(0xFF0F172A), // Slate 900
       appBar: AppBar(
@@ -415,13 +447,6 @@ class _HomeScreenState extends State<HomeScreen> {
           style: TextStyle(fontWeight: FontWeight.bold),
         ),
         centerTitle: true,
-        actions: [
-          IconButton(
-            icon: const Icon(Icons.settings_rounded),
-            tooltip: "Database Settings",
-            onPressed: selectDatabaseFolder,
-          ),
-        ],
       ),
       body: CustomScrollView(
         slivers: [
@@ -442,14 +467,6 @@ class _HomeScreenState extends State<HomeScreen> {
                     ),
                   ),
                   const SizedBox(height: 16),
-                  CustomButton(
-                    text: isDiscovering ? "Discovering..." : "Discover Devices",
-                    icon: Icons.search,
-                    onPressed: isDiscovering ? () {} : discoverDevices,
-                  ),
-                  const SizedBox(height: 24),
-                  const Divider(color: Colors.white10),
-                  const SizedBox(height: 12),
                 ],
               ),
             ),
@@ -562,12 +579,35 @@ class _HomeScreenState extends State<HomeScreen> {
                       color: Colors.white,
                     ),
                   ),
-                  if (historyList.isNotEmpty)
-                    IconButton(
-                      icon: const Icon(Icons.delete_sweep_rounded, color: Colors.grey),
-                      tooltip: "Clear All",
-                      onPressed: clearHistory,
-                    ),
+                  Row(
+                    children: [
+                      if (historyList.isNotEmpty)
+                        TextButton(
+                          onPressed: () async {
+                            await Navigator.push(
+                              context,
+                              MaterialPageRoute(
+                                builder: (_) => const HistoryScreen(),
+                              ),
+                            );
+                            loadHistory(); // Reload history logs when returning
+                          },
+                          child: const Text(
+                            "View All",
+                            style: TextStyle(
+                              color: Colors.cyanAccent,
+                              fontWeight: FontWeight.bold,
+                            ),
+                          ),
+                        ),
+                      if (historyList.isNotEmpty)
+                        IconButton(
+                          icon: const Icon(Icons.delete_sweep_rounded, color: Colors.grey),
+                          tooltip: "Clear All",
+                          onPressed: clearHistory,
+                        ),
+                    ],
+                  ),
                 ],
               ),
             ),
@@ -740,6 +780,103 @@ class _HomeScreenState extends State<HomeScreen> {
             ),
           ),
         ],
+      ),
+      bottomNavigationBar: Container(
+        padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 12),
+        decoration: BoxDecoration(
+          color: const Color(0xFF1E293B), // Slate 800
+          border: Border(
+            top: BorderSide(
+              color: Colors.white.withOpacity(0.05),
+              width: 1,
+            ),
+          ),
+        ),
+        child: SafeArea(
+          child: Row(
+            children: [
+              // Database Settings Button (Thumb accessible)
+              Container(
+                height: 52,
+                width: 52,
+                decoration: BoxDecoration(
+                  color: Colors.white.withOpacity(0.05),
+                  borderRadius: BorderRadius.circular(16),
+                ),
+                child: IconButton(
+                  icon: const Icon(Icons.settings_rounded, color: Colors.white),
+                  tooltip: "Database Settings",
+                  onPressed: selectDatabaseFolder,
+                ),
+              ),
+              const SizedBox(width: 12),
+              // Discover Devices Button (Main thumb action in middle)
+              Expanded(
+                child: Container(
+                  height: 52,
+                  decoration: BoxDecoration(
+                    gradient: const LinearGradient(
+                      colors: [Colors.cyan, Colors.blueAccent],
+                    ),
+                    borderRadius: BorderRadius.circular(16),
+                  ),
+                  child: ElevatedButton.icon(
+                    style: ElevatedButton.styleFrom(
+                      backgroundColor: Colors.transparent,
+                      shadowColor: Colors.transparent,
+                      shape: RoundedRectangleBorder(
+                        borderRadius: BorderRadius.circular(16),
+                      ),
+                      elevation: 0,
+                    ),
+                    icon: isDiscovering
+                        ? const SizedBox(
+                            width: 18,
+                            height: 18,
+                            child: CircularProgressIndicator(
+                              strokeWidth: 2.5,
+                              valueColor: AlwaysStoppedAnimation<Color>(Colors.black),
+                            ),
+                          )
+                        : const Icon(Icons.search_rounded, color: Colors.black, size: 20),
+                    label: Text(
+                      isDiscovering ? "Discovering..." : "Discover Devices",
+                      style: const TextStyle(
+                        color: Colors.black,
+                        fontWeight: FontWeight.bold,
+                        fontSize: 15,
+                      ),
+                    ),
+                    onPressed: isDiscovering ? () {} : discoverDevices,
+                  ),
+                ),
+              ),
+              const SizedBox(width: 12),
+              // History Navigation Button
+              Container(
+                height: 52,
+                width: 52,
+                decoration: BoxDecoration(
+                  color: Colors.white.withOpacity(0.05),
+                  borderRadius: BorderRadius.circular(16),
+                ),
+                child: IconButton(
+                  icon: const Icon(Icons.history_rounded, color: Colors.white),
+                  tooltip: "Transfer History",
+                  onPressed: () async {
+                    await Navigator.push(
+                      context,
+                      MaterialPageRoute(
+                        builder: (_) => const HistoryScreen(),
+                      ),
+                    );
+                    loadHistory();
+                  },
+                ),
+              ),
+            ],
+          ),
+        ),
       ),
     );
   }

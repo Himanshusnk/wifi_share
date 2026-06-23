@@ -95,119 +95,208 @@ class _SendScreenState extends State<SendScreen> {
 
   @override
   Widget build(BuildContext context) {
+    final statusColor = errorMessage != null
+        ? Colors.redAccent
+        : isDone
+            ? const Color(0xFF10B981)
+            : Colors.cyanAccent;
+
     return Scaffold(
       backgroundColor: const Color(0xFF0F172A), // Slate 900
       appBar: AppBar(
-        title: const Text("Send File"),
+        title: const Text("Send File", style: TextStyle(fontWeight: FontWeight.bold)),
+        centerTitle: true,
       ),
-      body: Center(
+      body: SafeArea(
         child: Padding(
-          padding: const EdgeInsets.all(20),
+          padding: const EdgeInsets.all(24.0),
           child: Column(
-            mainAxisAlignment: MainAxisAlignment.center,
             children: [
-              const Icon(
-                Icons.upload_file_rounded,
-                size: 100,
-                color: Colors.cyanAccent,
-              ),
-              const SizedBox(height: 20),
-              const Text(
-                "Send File",
-                style: TextStyle(
-                  fontSize: 24,
-                  fontWeight: FontWeight.bold,
-                  color: Colors.white,
+              // Upper Content (Expanded)
+              Expanded(
+                child: Column(
+                  mainAxisAlignment: MainAxisAlignment.center,
+                  children: [
+                    Container(
+                      padding: const EdgeInsets.all(24),
+                      decoration: BoxDecoration(
+                        color: statusColor.withOpacity(0.05),
+                        shape: BoxShape.circle,
+                      ),
+                      child: Icon(
+                        isDone
+                            ? Icons.check_circle_outline_rounded
+                            : errorMessage != null
+                                ? Icons.error_outline_rounded
+                                : Icons.upload_file_rounded,
+                        size: 80,
+                        color: statusColor,
+                      ),
+                    ),
+                    const SizedBox(height: 24),
+                    const Text(
+                      "Send File",
+                      style: TextStyle(
+                        fontSize: 24,
+                        fontWeight: FontWeight.bold,
+                        color: Colors.white,
+                      ),
+                    ),
+                    const SizedBox(height: 8),
+                    Container(
+                      padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 8),
+                      decoration: BoxDecoration(
+                        color: Colors.white.withOpacity(0.03),
+                        borderRadius: BorderRadius.circular(20),
+                      ),
+                      child: Row(
+                        mainAxisSize: MainAxisSize.min,
+                        children: [
+                          const Icon(Icons.lan_rounded, size: 16, color: Colors.grey),
+                          const SizedBox(width: 8),
+                          Text(
+                            "Target: ${widget.deviceIp}",
+                            style: const TextStyle(color: Colors.grey, fontSize: 13),
+                          ),
+                        ],
+                      ),
+                    ),
+                    const SizedBox(height: 32),
+                    Card(
+                      color: const Color(0xFF1E293B), // Slate 800
+                      shape: RoundedRectangleBorder(
+                        borderRadius: BorderRadius.circular(16),
+                        side: BorderSide(
+                          color: Colors.white.withOpacity(0.03),
+                        ),
+                      ),
+                      child: Padding(
+                        padding: const EdgeInsets.all(16.0),
+                        child: Row(
+                          children: [
+                            const Icon(Icons.insert_drive_file_rounded, color: Colors.cyanAccent),
+                            const SizedBox(width: 16),
+                            Expanded(
+                              child: Column(
+                                crossAxisAlignment: CrossAxisAlignment.start,
+                                children: [
+                                  const Text(
+                                    "Selected File",
+                                    style: TextStyle(color: Colors.grey, fontSize: 11),
+                                  ),
+                                  const SizedBox(height: 4),
+                                  Text(
+                                    selectedFile,
+                                    style: const TextStyle(
+                                      color: Colors.white,
+                                      fontWeight: FontWeight.bold,
+                                      fontSize: 14,
+                                    ),
+                                    maxLines: 1,
+                                    overflow: TextOverflow.ellipsis,
+                                  ),
+                                ],
+                              ),
+                            ),
+                          ],
+                        ),
+                      ),
+                    ),
+                  ],
                 ),
               ),
-              const SizedBox(height: 8),
-              Row(
-                mainAxisAlignment: MainAxisAlignment.center,
+
+              // Bottom Actions Panel (Thumb reach zone)
+              Column(
+                mainAxisSize: MainAxisSize.min,
                 children: [
-                  const Icon(Icons.lan, size: 16, color: Colors.grey),
-                  const SizedBox(width: 6),
-                  Text(
-                    "Sending to: ${widget.deviceIp}",
-                    style: const TextStyle(color: Colors.grey),
+                  if (isSending || isDone || errorMessage != null) ...[
+                    ClipRRect(
+                      borderRadius: BorderRadius.circular(10),
+                      child: LinearProgressIndicator(
+                        value: progress,
+                        minHeight: 6,
+                        backgroundColor: Colors.white12,
+                        color: statusColor,
+                      ),
+                    ),
+                    const SizedBox(height: 12),
+                    Text(
+                      errorMessage != null
+                          ? "Error: $errorMessage"
+                          : isDone
+                              ? "File Sent Successfully!"
+                              : "Sending... ${(progress * 100).toStringAsFixed(0)}%",
+                      textAlign: TextAlign.center,
+                      style: TextStyle(
+                        color: statusColor,
+                        fontWeight: FontWeight.bold,
+                        fontSize: 14,
+                      ),
+                    ),
+                    const SizedBox(height: 24),
+                  ],
+                  Row(
+                    children: [
+                      // Choose File Button
+                      Expanded(
+                        child: SizedBox(
+                          height: 54,
+                          child: OutlinedButton.icon(
+                            style: OutlinedButton.styleFrom(
+                              foregroundColor: Colors.white,
+                              side: BorderSide(color: Colors.white.withOpacity(0.15)),
+                              shape: RoundedRectangleBorder(
+                                borderRadius: BorderRadius.circular(16),
+                              ),
+                            ),
+                            icon: const Icon(Icons.file_open_rounded, size: 20),
+                            label: const Text(
+                              "Choose File",
+                              style: TextStyle(fontWeight: FontWeight.bold, fontSize: 15),
+                            ),
+                            onPressed: isSending ? null : chooseFile,
+                          ),
+                        ),
+                      ),
+                      const SizedBox(width: 12),
+                      // Send Button
+                      Expanded(
+                        child: SizedBox(
+                          height: 54,
+                          child: ElevatedButton.icon(
+                            style: ElevatedButton.styleFrom(
+                              backgroundColor: Colors.cyan,
+                              foregroundColor: Colors.black,
+                              elevation: 0,
+                              shape: RoundedRectangleBorder(
+                                borderRadius: BorderRadius.circular(16),
+                              ),
+                            ),
+                            icon: isSending
+                                ? const SizedBox(
+                                    height: 18,
+                                    width: 18,
+                                    child: CircularProgressIndicator(
+                                      strokeWidth: 2.5,
+                                      valueColor: AlwaysStoppedAnimation<Color>(Colors.black),
+                                    ),
+                                  )
+                                : const Icon(Icons.send_rounded, size: 20),
+                            label: Text(
+                              isSending ? "Sending..." : "Send",
+                              style: const TextStyle(
+                                fontWeight: FontWeight.bold,
+                                fontSize: 15,
+                              ),
+                            ),
+                            onPressed: isSending ? null : sendFile,
+                          ),
+                        ),
+                      ),
+                    ],
                   ),
                 ],
-              ),
-              const SizedBox(height: 20),
-              Text(
-                selectedFile,
-                textAlign: TextAlign.center,
-                style: const TextStyle(fontSize: 14, color: Colors.white70),
-              ),
-              const SizedBox(height: 20),
-              ElevatedButton(
-                onPressed: isSending ? null : chooseFile,
-                style: ElevatedButton.styleFrom(
-                  backgroundColor: Colors.white.withOpacity(0.08),
-                  foregroundColor: Colors.white,
-                  padding: const EdgeInsets.symmetric(horizontal: 24, vertical: 12),
-                  shape: RoundedRectangleBorder(
-                    borderRadius: BorderRadius.circular(12),
-                  ),
-                ),
-                child: const Text("Choose File"),
-              ),
-              const SizedBox(height: 20),
-              if (isSending || isDone || errorMessage != null) ...[
-                ClipRRect(
-                  borderRadius: BorderRadius.circular(10),
-                  child: LinearProgressIndicator(
-                    value: progress,
-                    minHeight: 6,
-                    backgroundColor: Colors.white12,
-                    color: errorMessage != null
-                        ? Colors.red
-                        : isDone
-                            ? const Color(0xFF10B981)
-                            : Colors.cyan,
-                  ),
-                ),
-                const SizedBox(height: 8),
-                Text(
-                  errorMessage != null
-                      ? "Error: $errorMessage"
-                      : isDone
-                          ? "Done!"
-                          : "Sending... ${(progress * 100).toStringAsFixed(0)}%",
-                  style: TextStyle(
-                    color: errorMessage != null
-                        ? Colors.red
-                        : isDone
-                            ? const Color(0xFF10B981)
-                            : Colors.cyanAccent,
-                    fontWeight: FontWeight.bold,
-                  ),
-                ),
-                const SizedBox(height: 20),
-              ],
-              const SizedBox(height: 10),
-              ElevatedButton(
-                onPressed: isSending ? null : sendFile,
-                style: ElevatedButton.styleFrom(
-                  backgroundColor: Colors.cyan,
-                  foregroundColor: Colors.black,
-                  padding: const EdgeInsets.symmetric(horizontal: 40, vertical: 16),
-                  shape: RoundedRectangleBorder(
-                    borderRadius: BorderRadius.circular(16),
-                  ),
-                ),
-                child: isSending
-                    ? const SizedBox(
-                        height: 20,
-                        width: 20,
-                        child: CircularProgressIndicator(
-                          strokeWidth: 2,
-                          valueColor: AlwaysStoppedAnimation<Color>(Colors.black),
-                        ),
-                      )
-                    : const Text(
-                        "Send",
-                        style: TextStyle(fontWeight: FontWeight.bold, fontSize: 16),
-                      ),
               ),
             ],
           ),

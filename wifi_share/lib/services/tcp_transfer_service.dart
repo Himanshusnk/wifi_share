@@ -120,7 +120,11 @@ class TcpTransferService {
               await fileSink!.flush();
               await fileSink!.close();
               final savePath = await _getSavePath(fileName);
-              onDone(savePath);
+              if (received < totalBytes) {
+                onError("Connection closed prematurely ($received of $totalBytes bytes received)");
+              } else {
+                onDone(savePath);
+              }
             }
           } catch (e) {
             onError(e.toString());

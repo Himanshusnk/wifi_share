@@ -155,131 +155,171 @@ class _ReceiveScreenState extends State<ReceiveScreen> {
     return Scaffold(
       backgroundColor: const Color(0xFF0F172A), // Slate 900
       appBar: AppBar(
-        title: const Text("Receive File"),
+        title: const Text("Receive File", style: TextStyle(fontWeight: FontWeight.bold)),
+        centerTitle: true,
       ),
-      body: Center(
+      body: SafeArea(
         child: Padding(
-          padding: const EdgeInsets.all(20),
+          padding: const EdgeInsets.all(24.0),
           child: Column(
-            mainAxisAlignment: MainAxisAlignment.center,
             children: [
-              Icon(
-                isDone
-                    ? Icons.check_circle_outline_rounded
-                    : isFailed
-                        ? Icons.error_outline_rounded
-                        : Icons.download_for_offline_rounded,
-                size: 100,
-                color: statusColor,
+              // Upper Content (Expanded)
+              Expanded(
+                child: Column(
+                  mainAxisAlignment: MainAxisAlignment.center,
+                  children: [
+                    Container(
+                      padding: const EdgeInsets.all(24),
+                      decoration: BoxDecoration(
+                        color: statusColor.withOpacity(0.05),
+                        shape: BoxShape.circle,
+                      ),
+                      child: Icon(
+                        isDone
+                            ? Icons.check_circle_outline_rounded
+                            : isFailed
+                                ? Icons.error_outline_rounded
+                                : Icons.download_for_offline_rounded,
+                        size: 80,
+                        color: statusColor,
+                      ),
+                    ),
+                    const SizedBox(height: 24),
+                    const Text(
+                      "Receiver",
+                      style: TextStyle(
+                        fontSize: 24,
+                        fontWeight: FontWeight.bold,
+                        color: Colors.white,
+                      ),
+                    ),
+                    const SizedBox(height: 16),
+                    if (!isDone && !isFailed && receivingFileName == null)
+                      const SizedBox(
+                        height: 24,
+                        width: 24,
+                        child: CircularProgressIndicator(
+                          strokeWidth: 2.5,
+                          valueColor: AlwaysStoppedAnimation<Color>(Colors.cyan),
+                        ),
+                      ),
+                    const SizedBox(height: 24),
+                    Text(
+                      status,
+                      textAlign: TextAlign.center,
+                      style: TextStyle(
+                        fontSize: 16,
+                        color: isDone
+                            ? const Color(0xFF10B981)
+                            : isFailed
+                                ? Colors.redAccent
+                                : Colors.white70,
+                      ),
+                    ),
+                    const SizedBox(height: 24),
+                    if (receivingFileName != null && !isDone && !isFailed) ...[
+                      ClipRRect(
+                        borderRadius: BorderRadius.circular(10),
+                        child: LinearProgressIndicator(
+                          value: progress,
+                          minHeight: 6,
+                          backgroundColor: Colors.white12,
+                          color: Colors.cyan,
+                        ),
+                      ),
+                      const SizedBox(height: 12),
+                      Text(
+                        "${(progress * 100).toStringAsFixed(0)}%",
+                        style: const TextStyle(
+                          color: Colors.cyanAccent,
+                          fontWeight: FontWeight.bold,
+                          fontSize: 14,
+                        ),
+                      ),
+                    ],
+                    if (savedPath != null) ...[
+                      const SizedBox(height: 16),
+                      Card(
+                        color: const Color(0xFF1E293B), // Slate 800
+                        shape: RoundedRectangleBorder(
+                          borderRadius: BorderRadius.circular(16),
+                          side: BorderSide(color: Colors.white.withOpacity(0.03)),
+                        ),
+                        child: ListTile(
+                          leading: const Icon(Icons.folder_rounded, color: Colors.cyanAccent),
+                          title: const Text(
+                            "Saved to",
+                            style: TextStyle(color: Colors.white, fontWeight: FontWeight.bold),
+                          ),
+                          subtitle: Text(
+                            savedPath!,
+                            style: const TextStyle(fontSize: 12, color: Colors.grey),
+                          ),
+                        ),
+                      ),
+                    ],
+                  ],
+                ),
               ),
-              const SizedBox(height: 20),
-              const Text(
-                "Receiver",
-                style: TextStyle(
-                  fontSize: 28,
-                  fontWeight: FontWeight.bold,
-                  color: Colors.white,
-                ),
+
+              // Bottom Actions Panel (Thumb reach zone)
+              Column(
+                mainAxisSize: MainAxisSize.min,
+                children: [
+                  if (!isDone && !isFailed)
+                    const Padding(
+                      padding: EdgeInsets.symmetric(vertical: 16.0),
+                      child: Text(
+                        "Waiting for incoming file transfers...",
+                        textAlign: TextAlign.center,
+                        style: TextStyle(color: Colors.grey, fontSize: 13),
+                      ),
+                    ),
+                  if (isFailed)
+                    SizedBox(
+                      width: double.infinity,
+                      height: 54,
+                      child: ElevatedButton.icon(
+                        onPressed: startReceiver,
+                        style: ElevatedButton.styleFrom(
+                          backgroundColor: Colors.white.withOpacity(0.08),
+                          foregroundColor: Colors.white,
+                          elevation: 0,
+                          shape: RoundedRectangleBorder(
+                            borderRadius: BorderRadius.circular(16),
+                            side: BorderSide(color: Colors.white.withOpacity(0.05)),
+                          ),
+                        ),
+                        icon: const Icon(Icons.refresh_rounded, size: 20),
+                        label: const Text(
+                          "Retry Connection",
+                          style: TextStyle(fontWeight: FontWeight.bold, fontSize: 15),
+                        ),
+                      ),
+                    ),
+                  if (isDone)
+                    SizedBox(
+                      width: double.infinity,
+                      height: 54,
+                      child: ElevatedButton.icon(
+                        onPressed: startReceiver,
+                        style: ElevatedButton.styleFrom(
+                          backgroundColor: Colors.cyan,
+                          foregroundColor: Colors.black,
+                          elevation: 0,
+                          shape: RoundedRectangleBorder(
+                            borderRadius: BorderRadius.circular(16),
+                          ),
+                        ),
+                        icon: const Icon(Icons.refresh_rounded, size: 20),
+                        label: const Text(
+                          "Receive Another File",
+                          style: TextStyle(fontWeight: FontWeight.bold, fontSize: 15),
+                        ),
+                      ),
+                    ),
+                ],
               ),
-              const SizedBox(height: 20),
-              if (!isDone && !isFailed)
-                const CircularProgressIndicator(
-                  valueColor: AlwaysStoppedAnimation<Color>(Colors.cyan),
-                ),
-              const SizedBox(height: 20),
-              Text(
-                status,
-                textAlign: TextAlign.center,
-                style: TextStyle(
-                  fontSize: 16,
-                  color: isDone
-                      ? const Color(0xFF10B981)
-                      : isFailed
-                          ? Colors.redAccent
-                          : Colors.white70,
-                ),
-              ),
-              if (receivingFileName != null && !isDone) ...[
-                const SizedBox(height: 20),
-                ClipRRect(
-                  borderRadius: BorderRadius.circular(10),
-                  child: LinearProgressIndicator(
-                    value: progress,
-                    minHeight: 6,
-                    backgroundColor: Colors.white12,
-                    color: Colors.cyan,
-                  ),
-                ),
-                const SizedBox(height: 8),
-                Text(
-                  "${(progress * 100).toStringAsFixed(0)}%",
-                  style: const TextStyle(
-                    color: Colors.cyanAccent,
-                    fontWeight: FontWeight.bold,
-                  ),
-                ),
-              ],
-              if (savedPath != null) ...[
-                const SizedBox(height: 20),
-                Card(
-                  color: const Color(0xFF1E293B), // Slate 800
-                  shape: RoundedRectangleBorder(
-                    borderRadius: BorderRadius.circular(16),
-                    side: BorderSide(color: Colors.white.withOpacity(0.05)),
-                  ),
-                  child: ListTile(
-                    leading: const Icon(Icons.folder, color: Colors.cyanAccent),
-                    title: const Text(
-                      "Saved to",
-                      style: TextStyle(color: Colors.white, fontWeight: FontWeight.bold),
-                    ),
-                    subtitle: Text(
-                      savedPath!,
-                      style: const TextStyle(fontSize: 12, color: Colors.grey),
-                    ),
-                  ),
-                ),
-              ],
-              const SizedBox(height: 30),
-              if (!isDone && !isFailed)
-                const Text(
-                  "Waiting for incoming file transfers...",
-                  textAlign: TextAlign.center,
-                  style: TextStyle(color: Colors.grey),
-                ),
-              if (isFailed) ...[
-                const SizedBox(height: 20),
-                ElevatedButton.icon(
-                  onPressed: startReceiver,
-                  style: ElevatedButton.styleFrom(
-                    backgroundColor: Colors.white.withOpacity(0.08),
-                    foregroundColor: Colors.white,
-                    shape: RoundedRectangleBorder(
-                      borderRadius: BorderRadius.circular(12),
-                    ),
-                  ),
-                  icon: const Icon(Icons.refresh),
-                  label: const Text("Retry"),
-                ),
-              ],
-              if (isDone) ...[
-                const SizedBox(height: 20),
-                ElevatedButton.icon(
-                  onPressed: startReceiver,
-                  style: ElevatedButton.styleFrom(
-                    backgroundColor: Colors.cyan,
-                    foregroundColor: Colors.black,
-                    shape: RoundedRectangleBorder(
-                      borderRadius: BorderRadius.circular(12),
-                    ),
-                  ),
-                  icon: const Icon(Icons.refresh),
-                  label: const Text(
-                    "Receive Another File",
-                    style: TextStyle(fontWeight: FontWeight.bold),
-                  ),
-                ),
-              ],
             ],
           ),
         ),

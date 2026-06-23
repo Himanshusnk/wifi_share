@@ -177,10 +177,29 @@ class DatabaseHelper {
       await db.rawUpdate('''
         UPDATE $table 
         SET $columnStatus = ? 
-        WHERE $columnFileName = ? AND $columnSenderIp = ? AND $columnReceiverIp = ? AND $columnStatus = 'Failed'
+        WHERE $columnId = (
+          SELECT $columnId 
+          FROM $table 
+          WHERE $columnFileName = ? AND $columnSenderIp = ? AND $columnReceiverIp = ? AND $columnStatus = 'Failed'
+          ORDER BY $columnTimestamp DESC 
+          LIMIT 1
+        )
       ''', [status, fileName, senderIp, receiverIp]);
     } catch (e) {
       print("Database update error: $e");
+    }
+  }
+
+  Future<void> updateRecordStatusById(int id, String status) async {
+    try {
+      final db = await database;
+      await db.rawUpdate('''
+        UPDATE $table 
+        SET $columnStatus = ? 
+        WHERE $columnId = ?
+      ''', [status, id]);
+    } catch (e) {
+      print("Database update error by ID: $e");
     }
   }
 }
